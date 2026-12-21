@@ -1,0 +1,10 @@
+plugins {
+    id "io.micronaut.build.internal.hibernate-validator-base"
+    id "java-library"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // The tests assert the English messages
+    systemProperty("user.language", "en")
+}

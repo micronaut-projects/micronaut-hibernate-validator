@@ -6,6 +6,8 @@ rootProject.name = 'hibernate-validator-parent'
 
 include 'hibernate-validator'
 include 'hibernate-validator-bom'
+include 'test-suite-method-validation'
+include 'test-suite-without-validation-processor'
 
 dependencyResolutionManagement {
     repositories {
