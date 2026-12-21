@@ -1,0 +1,38 @@
+The `micronaut-hibernate-validator` dependency alone provides the `jakarta.validation.Validator` and `jakarta.validation.ValidatorFactory` beans. It is enough to validate objects programmatically, for example with `validator.validate(book)`.
+
+To have Micronaut automatically validate the parameters and return values of bean methods, and the `@Valid` parameters of controllers such as a request body, the application must also be compiled with the Micronaut Validation annotation processor and with `micronaut-validation` on the compile classpath:
+
+dependency:io.micronaut.validation:micronaut-validation-processor[scope="annotationProcessor"]
+
+dependency:io.micronaut.validation:micronaut-validation[gradleScope="compileOnly",mavenScope="compile"]
+
+The processor registers, at compile time, the interceptor that validates the method, and it only does so when it finds `micronaut-validation` on the compile classpath. `micronaut-hibernate-validator` brings `micronaut-validation` at runtime only, so the dependency has to be declared as well. At runtime, the interceptor validates with Hibernate Validator.
+
+WARNING: Without both dependencies the application compiles and starts, but methods and request bodies that only declare Jakarta Validation annotations, such as the ones below, are not validated, and no error or warning is reported.
+
+NOTE: A bean explicitly annotated with `@Validated` (`io.micronaut.validation.Validated`) binds the interceptor itself, so its methods are validated without the annotation processor.
+
+With both dependencies, the parameter of the following method is validated:
+
+[source,java]
+----
+include::{testsuitemethodvalidation}/BookService.java[tag=clazz,indent=0]
+----
+
+<1> Calling the method with a blank title throws a `jakarta.validation.ConstraintViolationException`.
+
+And so is the body of a request:
+
+[source,java]
+----
+include::{testsuitemethodvalidation}/BookController.java[tag=clazz,indent=0]
+----
+
+<1> A request with an invalid body is answered with HTTP 400.
+
+The body is a record with a constraint:
+
+[source,java]
+----
+include::{testsuitemethodvalidation}/Book.java[tag=clazz,indent=0]
+----
