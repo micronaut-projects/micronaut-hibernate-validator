@@ -1,6 +1,6 @@
 [versions]
 micronaut = "5.3.2"
-managed-hibernate-validator = '9.1.6.Final'
+managed-hibernate-validator = '9.2.0.Final'
 micronaut-serde = "3.2.6"
 micronaut-validation = "5.2.1"
 
