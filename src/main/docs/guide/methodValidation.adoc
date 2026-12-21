@@ -1,14 +1,16 @@
 The `micronaut-hibernate-validator` dependency alone provides the `jakarta.validation.Validator` and `jakarta.validation.ValidatorFactory` beans. It is enough to validate objects programmatically, for example with `validator.validate(book)`.
 
-To have Micronaut validate the parameters and return values of bean methods, and the `@Valid` parameters of controllers such as a request body, the application must also be compiled with the Micronaut Validation annotation processor and with `micronaut-validation` on the compile classpath:
+To have Micronaut automatically validate the parameters and return values of bean methods, and the `@Valid` parameters of controllers such as a request body, the application must also be compiled with the Micronaut Validation annotation processor and with `micronaut-validation` on the compile classpath:
 
 dependency:io.micronaut.validation:micronaut-validation-processor[scope="annotationProcessor"]
 
-dependency:io.micronaut.validation:micronaut-validation[scope="compileOnly"]
+dependency:io.micronaut.validation:micronaut-validation[gradleScope="compileOnly",mavenScope="compile"]
 
-The processor registers, at compile time, the interceptor that validates the method, and it only does so when it finds `micronaut-validation` on the compile classpath. `micronaut-hibernate-validator` brings `micronaut-validation` at runtime only, so the `compileOnly` dependency is needed as well. At runtime, the interceptor validates with Hibernate Validator.
+The processor registers, at compile time, the interceptor that validates the method, and it only does so when it finds `micronaut-validation` on the compile classpath. `micronaut-hibernate-validator` brings `micronaut-validation` at runtime only, so the dependency has to be declared as well. At runtime, the interceptor validates with Hibernate Validator.
 
-WARNING: Without both dependencies the application compiles and starts, but methods and request bodies are not validated, and no error or warning is reported.
+WARNING: Without both dependencies the application compiles and starts, but methods and request bodies that only declare Jakarta Validation annotations, such as the ones below, are not validated, and no error or warning is reported.
+
+NOTE: A bean explicitly annotated with `@Validated` (`io.micronaut.validation.Validated`) binds the interceptor itself, so its methods are validated without the annotation processor.
 
 With both dependencies, the parameter of the following method is validated:
 
