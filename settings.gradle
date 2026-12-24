@@ -1,17 +1,22 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
 plugins {
-    id 'io.micronaut.build.shared.settings' version '8.2.3'
+    id 'io.micronaut.build.shared.settings' version '8.3.0'
 }
 
 rootProject.name = 'hibernate-validator-parent'
 
 include 'hibernate-validator'
 include 'hibernate-validator-bom'
-
-dependencyResolutionManagement {
-    repositories {
-        mavenCentral()
-    }
-}
 
 micronautBuild {
     useStandardizedProjectNames=true
