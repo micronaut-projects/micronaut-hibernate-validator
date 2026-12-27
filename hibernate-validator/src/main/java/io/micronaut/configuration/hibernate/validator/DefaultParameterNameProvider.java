@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import io.micronaut.aop.Intercepted;
 import io.micronaut.context.BeanContext;
 import io.micronaut.core.type.Argument;
 import io.micronaut.inject.DelegatingBeanDefinition;
@@ -45,7 +46,12 @@ import jakarta.validation.ParameterNameProvider;
 public class DefaultParameterNameProvider implements ParameterNameProvider {
 
     private static final Set<String> INTERNAL_CLASS_NAMES = Set.of(Object.class.getName(), "groovy.lang.GroovyObject");
-    private static final String INTERNAL_ARGUMENT_PREFIX = "$";
+    /**
+     * The arguments that the AOP proxy writer appends to the constructor of an intercepted bean.
+     */
+    private static final List<String> INTERCEPTED_CONSTRUCTOR_ARGUMENT_NAMES = List.of(
+        "$beanResolutionContext", "$beanContext", "$qualifier", "$interceptors", "$interceptorRegistry"
+    );
     private final BeanContext beanContext;
 
     /**
@@ -72,7 +78,7 @@ public class DefaultParameterNameProvider implements ParameterNameProvider {
                     return bd;
                 })
                 .distinct()
-                .map(def -> constructorParameterNames(def.getConstructor().getArguments(), constructor.getParameterTypes()))
+                .map(def -> constructorParameterNames(def.getBeanType(), def.getConstructor().getArguments(), constructor.getParameterTypes()))
                 .flatMap(Optional::stream)
                 .findFirst()
                 .orElseGet(() -> defaultParameterTypes(constructor.getParameterTypes()));
@@ -95,20 +101,28 @@ public class DefaultParameterNameProvider implements ParameterNameProvider {
     /**
      * Resolves the names of the given constructor parameters from the arguments of a bean definition constructor. The
      * constructor of an intercepted bean definition declares the arguments of the original constructor followed by
-     * internal arguments ({@code $beanResolutionContext}, {@code $beanContext}, ...), which are ignored.
+     * the arguments generated for the proxy ({@code $beanResolutionContext}, {@code $beanContext}, ...), which are ignored.
      *
+     * @param beanType the bean type of the bean definition
      * @param arguments the arguments of the bean definition constructor
      * @param parameterTypes the parameter types of the validated constructor
      * @return the parameter names, or empty if the arguments do not match the parameter types
      */
-    private static Optional<List<String>> constructorParameterNames(Argument<?>[] arguments, Class<?>[] parameterTypes) {
-        if (arguments.length < parameterTypes.length) {
-            return Optional.empty();
-        }
-        for (int i = parameterTypes.length; i < arguments.length; i++) {
-            if (!arguments[i].getName().startsWith(INTERNAL_ARGUMENT_PREFIX)) {
+    private static Optional<List<String>> constructorParameterNames(Class<?> beanType, Argument<?>[] arguments, Class<?>[] parameterTypes) {
+        int generatedArguments = 0;
+        if (Intercepted.class.isAssignableFrom(beanType)) {
+            generatedArguments = INTERCEPTED_CONSTRUCTOR_ARGUMENT_NAMES.size();
+            if (arguments.length < generatedArguments) {
                 return Optional.empty();
             }
+            for (int i = 0; i < generatedArguments; i++) {
+                if (!INTERCEPTED_CONSTRUCTOR_ARGUMENT_NAMES.get(i).equals(arguments[arguments.length - generatedArguments + i].getName())) {
+                    return Optional.empty();
+                }
+            }
+        }
+        if (arguments.length - generatedArguments != parameterTypes.length) {
+            return Optional.empty();
         }
         var names = new ArrayList<String>(parameterTypes.length);
         for (int i = 0; i < parameterTypes.length; i++) {

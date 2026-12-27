@@ -53,6 +53,8 @@ class ValidatedConstructorBeanSpec extends Specification {
         provider.getParameterNames(C.getDeclaredConstructor(String)) == ['url']
         provider.getParameterNames(D.getDeclaredConstructor(String, String)) == ['arg0', 'arg1']
         provider.getParameterNames(E.getDeclaredConstructor(String)) == ['arg0']
+        provider.getParameterNames(F.getDeclaredConstructor(String)) == ['arg0']
+        provider.getParameterNames(F.getDeclaredConstructor(String, int)) == ['host', '$port']
 
         cleanup:
         context.close()
@@ -86,6 +88,16 @@ class ValidatedConstructorBeanSpec extends Specification {
 
         @Inject
         E(String url, @Value('${e.other:x}') String other) {
+        }
+    }
+
+    @Singleton
+    static class F {
+        F(String alias) {
+        }
+
+        @Inject
+        F(@Value('${f.host:localhost}') String host, @Value('${f.port:80}') int $port) {
         }
     }
 
