@@ -9,6 +9,8 @@ import jakarta.inject.Singleton
 import org.hibernate.validator.constraints.URL
 import spock.lang.Specification
 
+import java.lang.reflect.Constructor
+
 class ValidatedConstructorBeanSpec extends Specification {
 
     void "a Hibernate constraint on a @Value constructor parameter is validated"() {
@@ -47,14 +49,17 @@ class ValidatedConstructorBeanSpec extends Specification {
         given:
         ApplicationContext context = ApplicationContext.run(['d.url': 'http://example.com'])
         DefaultParameterNameProvider provider = context.getBean(DefaultParameterNameProvider)
+        Constructor<?> proxyConstructor = context.getBean(D).getClass().declaredConstructors.find { it.parameterCount == 6 }
 
         expect:
+        proxyConstructor != null
         provider.getParameterNames(D.getDeclaredConstructor(String)) == ['url']
         provider.getParameterNames(C.getDeclaredConstructor(String)) == ['url']
         provider.getParameterNames(D.getDeclaredConstructor(String, String)) == ['arg0', 'arg1']
         provider.getParameterNames(E.getDeclaredConstructor(String)) == ['arg0']
         provider.getParameterNames(F.getDeclaredConstructor(String)) == ['arg0']
         provider.getParameterNames(F.getDeclaredConstructor(String, int)) == ['host', '$port']
+        provider.getParameterNames(proxyConstructor) == ['url', '$beanResolutionContext', '$beanContext', '$qualifier', '$interceptors', '$interceptorRegistry']
 
         cleanup:
         context.close()

@@ -78,7 +78,7 @@ public class DefaultParameterNameProvider implements ParameterNameProvider {
                     return bd;
                 })
                 .distinct()
-                .map(def -> constructorParameterNames(def.getBeanType(), def.getConstructor().getArguments(), constructor.getParameterTypes()))
+                .map(def -> constructorParameterNames(def.getBeanType(), declaringClass, def.getConstructor().getArguments(), constructor.getParameterTypes()))
                 .flatMap(Optional::stream)
                 .findFirst()
                 .orElseGet(() -> defaultParameterTypes(constructor.getParameterTypes()));
@@ -101,16 +101,18 @@ public class DefaultParameterNameProvider implements ParameterNameProvider {
     /**
      * Resolves the names of the given constructor parameters from the arguments of a bean definition constructor. The
      * constructor of an intercepted bean definition declares the arguments of the original constructor followed by
-     * the arguments generated for the proxy ({@code $beanResolutionContext}, {@code $beanContext}, ...), which are ignored.
+     * the arguments generated for the proxy ({@code $beanResolutionContext}, {@code $beanContext}, ...), which are ignored
+     * unless the validated constructor is the one declared by the proxy itself.
      *
      * @param beanType the bean type of the bean definition
+     * @param declaringClass the class declaring the validated constructor
      * @param arguments the arguments of the bean definition constructor
      * @param parameterTypes the parameter types of the validated constructor
      * @return the parameter names, or empty if the arguments do not match the parameter types
      */
-    private static Optional<List<String>> constructorParameterNames(Class<?> beanType, Argument<?>[] arguments, Class<?>[] parameterTypes) {
+    private static Optional<List<String>> constructorParameterNames(Class<?> beanType, Class<?> declaringClass, Argument<?>[] arguments, Class<?>[] parameterTypes) {
         int generatedArguments = 0;
-        if (Intercepted.class.isAssignableFrom(beanType)) {
+        if (Intercepted.class.isAssignableFrom(beanType) && !Intercepted.class.isAssignableFrom(declaringClass)) {
             generatedArguments = INTERCEPTED_CONSTRUCTOR_ARGUMENT_NAMES.size();
             if (arguments.length < generatedArguments) {
                 return Optional.empty();
