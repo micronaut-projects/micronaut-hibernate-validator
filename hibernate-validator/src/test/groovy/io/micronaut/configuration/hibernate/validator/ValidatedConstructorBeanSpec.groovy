@@ -4,6 +4,7 @@ import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Value
 import io.micronaut.context.exceptions.BeanInstantiationException
 import io.micronaut.context.exceptions.DependencyInjectionException
+import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.hibernate.validator.constraints.URL
 import spock.lang.Specification
@@ -42,6 +43,21 @@ class ValidatedConstructorBeanSpec extends Specification {
         context.close()
     }
 
+    void "constructor parameter names match the validated constructor"() {
+        given:
+        ApplicationContext context = ApplicationContext.run(['d.url': 'http://example.com'])
+        DefaultParameterNameProvider provider = context.getBean(DefaultParameterNameProvider)
+
+        expect:
+        provider.getParameterNames(D.getDeclaredConstructor(String)) == ['url']
+        provider.getParameterNames(C.getDeclaredConstructor(String)) == ['url']
+        provider.getParameterNames(D.getDeclaredConstructor(String, String)) == ['arg0', 'arg1']
+        provider.getParameterNames(E.getDeclaredConstructor(String)) == ['arg0']
+
+        cleanup:
+        context.close()
+    }
+
     /**
      * The constrained method makes the bean intercepted by the validation advice.
      */
@@ -49,12 +65,27 @@ class ValidatedConstructorBeanSpec extends Specification {
     static class D {
         String url
 
+        @Inject
         D(@URL @Value('${d.url}') String url) {
+            this.url = url
+        }
+
+        D(String url, String other) {
             this.url = url
         }
 
         void update(@URL String url) {
             this.url = url
+        }
+    }
+
+    @Singleton
+    static class E {
+        E(String url) {
+        }
+
+        @Inject
+        E(String url, @Value('${e.other:x}') String other) {
         }
     }
 

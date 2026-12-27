@@ -45,6 +45,7 @@ import jakarta.validation.ParameterNameProvider;
 public class DefaultParameterNameProvider implements ParameterNameProvider {
 
     private static final Set<String> INTERNAL_CLASS_NAMES = Set.of(Object.class.getName(), "groovy.lang.GroovyObject");
+    private static final String INTERNAL_ARGUMENT_PREFIX = "$";
     private final BeanContext beanContext;
 
     /**
@@ -71,8 +72,9 @@ public class DefaultParameterNameProvider implements ParameterNameProvider {
                     return bd;
                 })
                 .distinct()
+                .map(def -> constructorParameterNames(def.getConstructor().getArguments(), constructor.getParameterTypes()))
+                .flatMap(Optional::stream)
                 .findFirst()
-                .map(def -> Arrays.stream(def.getConstructor().getArguments()).map(Argument::getName).collect(Collectors.toList()))
                 .orElseGet(() -> defaultParameterTypes(constructor.getParameterTypes()));
     }
 
@@ -88,6 +90,34 @@ public class DefaultParameterNameProvider implements ParameterNameProvider {
         return executableMethod.map(m ->
                 Arrays.stream(m.getArguments()).map(Argument::getName).collect(Collectors.toList())
         ).orElseGet(() -> defaultParameterTypes(parameterTypes));
+    }
+
+    /**
+     * Resolves the names of the given constructor parameters from the arguments of a bean definition constructor. The
+     * constructor of an intercepted bean definition declares the arguments of the original constructor followed by
+     * internal arguments ({@code $beanResolutionContext}, {@code $beanContext}, ...), which are ignored.
+     *
+     * @param arguments the arguments of the bean definition constructor
+     * @param parameterTypes the parameter types of the validated constructor
+     * @return the parameter names, or empty if the arguments do not match the parameter types
+     */
+    private static Optional<List<String>> constructorParameterNames(Argument<?>[] arguments, Class<?>[] parameterTypes) {
+        if (arguments.length < parameterTypes.length) {
+            return Optional.empty();
+        }
+        for (int i = parameterTypes.length; i < arguments.length; i++) {
+            if (!arguments[i].getName().startsWith(INTERNAL_ARGUMENT_PREFIX)) {
+                return Optional.empty();
+            }
+        }
+        var names = new ArrayList<String>(parameterTypes.length);
+        for (int i = 0; i < parameterTypes.length; i++) {
+            if (arguments[i].getType() != parameterTypes[i]) {
+                return Optional.empty();
+            }
+            names.add(arguments[i].getName());
+        }
+        return Optional.of(names);
     }
 
     /**
